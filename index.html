@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generatore Gruppi Equilibrati</title>
+  <!-- Libreria CDN per generare il PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #f4f6f9; color: #333; }
+    h1, h2 { color: #2c3e50; margin-top: 0; margin-bottom: 12px; }
+    
+    /* Layout a tutta larghezza */
+    .container { width: 100%; box-sizing: border-box; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    
+    /* Griglia input adatta a schermi grandi */
+    .lists-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .card { background: #f8f9fa; border: 1px solid #e0e0e0; padding: 12px; border-radius: 6px; }
+    .card h3 { margin-top: 0; font-size: 1rem; color: #495057; border-bottom: 2px solid #007bff; padding-bottom: 5px; }
+    ul { list-style: none; padding: 0; margin: 10px 0; max-height: 200px; overflow-y: auto; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #ddd; font-size: 0.88rem; }
+    li button { background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; padding: 2px 6px; font-weight: bold; }
+    li button:hover { background: #bd2130; }
+    .add-box { display: flex; gap: 5px; margin-top: 8px; }
+    .add-box input { flex: 1; padding: 6px; font-size: 0.85rem; border: 1px solid #ccc; border-radius: 3px; }
+    .add-box button { background: #28a745; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 3px; font-weight: bold; }
+    .add-box button:hover { background: #218838; }
+    
+    .controls { background: #e9ecef; padding: 15px; border-radius: 6px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+    .controls label { font-weight: bold; font-size: 0.95rem; }
+    .controls input { padding: 6px; border: 1px solid #ccc; border-radius: 4px; }
+    .btn-main { background: #007bff; color: white; border: none; padding: 10px 20px; font-size: 1rem; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .btn-main:hover { background: #0056b3; }
+    .btn-pdf { background: #17a2b8; color: white; border: none; padding: 10px 20px; font-size: 1rem; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .btn-pdf:hover { background: #117a8b; }
+    
+    /* Visualizzazione gruppi a tutto schermo su monitor grandi */
+    .groups-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; }
+    .group-card { background: #fdfdfd; border: 1.5px solid #2c3e50; border-radius: 6px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .group-card h4 { margin: 0 0 8px 0; border-bottom: 2px solid #2c3e50; padding-bottom: 4px; color: #2c3e50; font-size: 0.95rem; }
+    .group-card ul { max-height: none; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Generatore Gruppi Equilibrati</h1>
+  
+  <!-- Sezione liste dinamiche -->
+  <div class="lists-grid">
+    <div class="card">
+      <h3>Coppie OK</h3>
+      <ul id="list-coppieFrequenti"></ul>
+      <div class="add-box">
+        <input type="text" id="input-coppieFrequenti" placeholder="Es. Nome1 - Nome2">
+        <button onclick="addPerson('coppieFrequenti')">+</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Coppie Raro</h3>
+      <ul id="list-coppieRare"></ul>
+      <div class="add-box">
+        <input type="text" id="input-coppieRare" placeholder="Es. Nome1 - Nome2">
+        <button onclick="addPerson('coppieRare')">+</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Single OK</h3>
+      <ul id="list-singleFrequenti"></ul>
+      <div class="add-box">
+        <input type="text" id="input-singleFrequenti" placeholder="Es. Nome">
+        <button onclick="addPerson('singleFrequenti')">+</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Single Raro</h3>
+      <ul id="list-singleRare"></ul>
+      <div class="add-box">
+        <input type="text" id="input-singleRare" placeholder="Es. Nome">
+        <button onclick="addPerson('singleRare')">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controlli generazione -->
+  <div class="controls">
+    <div>
+      <label for="numGroups">Numero di Gruppi:</label>
+      <input type="number" id="numGroups" value="12" min="1" style="width: 65px;">
+    </div>
+    <div>
+      <label for="titleInput">Titolo Evento:</label>
+      <input type="text" id="titleInput" value="Gruppi per l'Evento di Oggi" style="width: 250px;">
+    </div>
+    <button class="btn-main" onclick="generateGroups()">Genera Gruppi</button>
+    <button class="btn-pdf" onclick="exportPDF()">Scarica PDF Orizzontale (1 Pagina)</button>
+  </div>
+
+  <!-- Output Gruppi -->
+  <h2>Risultato Generazione</h2>
+  <div id="groupsOutput" class="groups-container">
+    <p style="grid-column: 1 / -1;">Modifica le liste se necessario e clicca su "Genera Gruppi".</p>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // ARRAY INIZIALI CON I TUOI DATI REALI
+  // =========================================================================
+  const INITIAL_DATA = {
+    coppieFrequenti: [
+      "Cristiano Giomaro - Daniela Bighelli",
+      "Francesco Mangoni - Silvia Scicolone",
+      "Fabio Mazzi - Sandra Tortella",
+      "Emanuele Bonomi - Silvia Fusini",
+      "Luis Gasca Bestuer - Veronica Bonomi",
+      "Fulvio Forcellini - Cristina",
+      "Umberto Mai - Valeria Perina",
+      "Luca Robbi - Benedetta Paschetti",
+      "Pietro Robbi - Katia Caloi",
+      "Paolo Dall'Ora - Anna Brazzarola",
+      "Rosario Palumbo - Grazia Misitano",
+      "Vittorio Isolan - Laura Spagnolo",
+      "Michele Disperati - Miriam Cordioli",
+      "Gregorio Tisato - Alice Colombini",
+      "Matteo F. Marassi - Marilù Tarzia",
+      "Franco Giro - Beatrice Milanese",
+      "Giorgio Menazzi - Tilde Isaia",
+      "Andrea Schiesari - Beatrice Vinco",
+      "Andrea Diletto - Adele Senatore",
+      "Gabriele Perbellini - Greta Mai",
+      "Federico Bonomi - Maggie Mai"
+    ],
+    coppieRare: [
+      "Yazan Al Azzeh - Caterina Scardoni",
+      "Walter Marchiori - Nicoletta Alimonta",
+      "Alessandro Zorzella - Ilaria Padoan",
+      "Dario Emuli - Neda Romagnoli",
+      "Marco Grillanda - Patrizia Matonti",
+      "Aldo Mammano - Giuseppina Esposto",
+      "Giovanni Filì - Franca Zanella",
+      "Giuseppe Feola - Barbara Berti",
+      "Stefano Girardi - Alessia Biasotto",
+      "Simone Mazzi - Alessia Turrini"
+    ],
+    singleFrequenti: [
+      "Elisabetta Caprini",
+      "Federico Pegoraro",
+      "Alessandra Stecconi",
+      "Francesca Tebaldi",
+      "Paola Venturini",
+      "Edoardo Menazzi",
+      "Andrea Campostrini",
+      "Laura Spagna",
+      "Pina Giordano",
+      "Francesca Girardi",
+      "Giuseppe Bonesini",
+      "Damiano Disperati"
+    ],
+    singleRare: [
+      "Simone Perozzi",
+      "Nunzia Cuciniello",
+      "Roberto Gritti",
+      "Francesco Basso",
+      "Noemi Uccello",
+      "Fabiana Panozzo",
+      "Luisa Gabrielli",
+      "Sonia Pessina",
+      "Lucia Mano",
+      "Beatrice Cordioli",
+      "Antonia Serugeri",
+      "Vitalba Crescenza",
+      "Anna Cigolini",
+      "Alessandra Gianfil",
+      "Sandro Nelli",
+      "Silvia Venturini"
+    ]
+  };
+
+  let state = JSON.parse(JSON.stringify(INITIAL_DATA));
+  let generatedGroups = [];
+
+  window.onload = function() {
+    renderLists();
+  };
+
+  function renderLists() {
+    for (let category in state) {
+      const ul = document.getElementById(`list-${category}`);
+      ul.innerHTML = '';
+      state[category].forEach((item, index) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span>${item}</span>
+          <button onclick="removePerson('${category}', ${index})">✕</button>
+        `;
+        ul.appendChild(li);
+      });
+    }
+  }
+
+  function addPerson(category) {
+    const input = document.getElementById(`input-${category}`);
+    const val = input.value.trim();
+    if (val) {
+      state[category].push(val);
+      input.value = '';
+      renderLists();
+    }
+  }
+
+  function removePerson(category, index) {
+    state[category].splice(index, 1);
+    renderLists();
+  }
+
+  function shuffle(array) {
+    let m = array.length, t, i;
+    while (m) {
+      i = Math.floor(Math.random() * m--);
+      t = array[m];
+      array[m] = array[i];
+      array[i] = t;
+    }
+    return array;
+  }
+
+  function generateGroups() {
+    const numGroups = parseInt(document.getElementById('numGroups').value);
+    if (!numGroups || numGroups <= 0) {
+      alert("Inserisci un numero valido di gruppi.");
+      return;
+    }
+
+    generatedGroups = Array.from({ length: numGroups }, () => []);
+    let currentGroupPointer = 0;
+
+    function distributeSequentially(items) {
+      const shuffledItems = shuffle([...items]);
+      shuffledItems.forEach(item => {
+        generatedGroups[currentGroupPointer].push(item);
+        currentGroupPointer = (currentGroupPointer + 1) % numGroups;
+      });
+    }
+
+    // Sequenza d'inserimento orizzontale continuo
+    distributeSequentially(state.coppieFrequenti);
+    distributeSequentially(state.coppieRare);
+    distributeSequentially(state.singleFrequenti);
+    distributeSequentially(state.singleRare);
+
+    renderGroups();
+  }
+
+  function renderGroups() {
+    const output = document.getElementById('groupsOutput');
+    output.innerHTML = '';
+
+    generatedGroups.forEach((group, index) => {
+      const groupDiv = document.createElement('div');
+      groupDiv.className = 'group-card';
+      
+      let html = `<h4>Gruppo ${index + 1} (${group.length})</h4><ul>`;
+      group.forEach(member => {
+        html += `<li>• ${member}</li>`;
+      });
+      html += '</ul>';
+      
+      groupDiv.innerHTML = html;
+      output.appendChild(groupDiv);
+    });
+  }
+
+  // GENERAZIONE PDF ORIZZONTALE (LANDSCAPE A4 - 3 COLONNE RIGIDE)
+  function exportPDF() {
+    if (generatedGroups.length === 0) {
+      alert("Genera prima i gruppi!");
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    // Orientamento LANDSCAPE (Orizzontale)
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const title = document.getElementById('titleInput').value || "Estrazione Gruppi";
+
+    const pageWidth = 297;  // A4 Landscape Width
+    const pageHeight = 210; // A4 Landscape Height
+    const marginX = 10;
+    const startY = 20;
+    const gapX = 6;
+
+    const numGroups = generatedGroups.length;
+    const cols = 3; // Fissato tassativamente a 3 colonne
+    const colWidth = (pageWidth - (marginX * 2) - (gapX * (cols - 1))) / cols; // ~88.3mm per colonna
+
+    // Intestazione
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.setTextColor(44, 62, 80);
+    doc.text(title, marginX, 10);
+    
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(120);
+    doc.text(`Data: ${new Date().toLocaleDateString('it-IT')} ${new Date().toLocaleTimeString('it-IT')}`, marginX, 15);
+
+    doc.setDrawColor(200, 200, 200);
+    doc.setLineWidth(0.4);
+    doc.line(marginX, 17, pageWidth - marginX, 17);
+
+    const totalRows = Math.ceil(numGroups / cols);
+
+    // Calcolo elementi massimi per ciascuna riga
+    let maxMembersPerRow = [];
+    for (let r = 0; r < totalRows; r++) {
+      let maxLen = 0;
+      for (let c = 0; c < cols; c++) {
+        const idx = r * cols + c;
+        if (idx < numGroups && generatedGroups[idx].length > maxLen) {
+          maxLen = generatedGroups[idx].length;
+        }
+      }
+      maxMembersPerRow.push(maxLen);
+    }
+
+    const availableHeight = pageHeight - startY - 8;
+    
+    let fontSize = 8;
+    let lineHeight = 3.6;
+    let titleHeaderHeight = 5.5;
+    let rowGap = 3.5;
+
+    let projectedHeight = maxMembersPerRow.reduce((sum, len) => sum + titleHeaderHeight + (len * lineHeight) + rowGap, 0);
+
+    // Adattamento proporzionale dinamico font/spazi per garantire 1 sola pagina
+    if (projectedHeight > availableHeight) {
+      const scale = availableHeight / projectedHeight;
+      fontSize = Math.max(5, fontSize * scale);
+      lineHeight = Math.max(2.5, lineHeight * scale);
+      titleHeaderHeight = Math.max(4, titleHeaderHeight * scale);
+      rowGap = Math.max(1.5, rowGap * scale);
+    }
+
+    let currentY = startY;
+
+    for (let r = 0; r < totalRows; r++) {
+      let currentRowMaxHeight = 0;
+
+      for (let c = 0; c < cols; c++) {
+        const groupIdx = r * cols + c;
+        if (groupIdx >= numGroups) break;
+
+        const group = generatedGroups[groupIdx];
+        const x = marginX + c * (colWidth + gapX);
+        const cardHeight = titleHeaderHeight + (group.length * lineHeight) + 2;
+
+        if (cardHeight > currentRowMaxHeight) {
+          currentRowMaxHeight = cardHeight;
+        }
+
+        // Box Gruppo
+        doc.setFillColor(248, 249, 250);
+        doc.setDrawColor(44, 62, 80);
+        doc.setLineWidth(0.2);
+        doc.roundedRect(x, currentY, colWidth, cardHeight, 1.2, 1.2, 'FD');
+
+        // Titolo Gruppo
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(fontSize + 0.5);
+        doc.setTextColor(44, 62, 80);
+        doc.text(`GRUPPO ${groupIdx + 1} (${group.length})`, x + 3, currentY + titleHeaderHeight - 1.2);
+
+        // Linea divisoria box
+        doc.setDrawColor(180, 180, 180);
+        doc.setLineWidth(0.12);
+        doc.line(x + 2, currentY + titleHeaderHeight, x + colWidth - 2, currentY + titleHeaderHeight);
+
+        // Membri
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(fontSize);
+        doc.setTextColor(30, 30, 30);
+
+        let memberY = currentY + titleHeaderHeight + lineHeight - 0.5;
+        group.forEach(member => {
+          let text = member;
+          // Con 3 colonne in landscape abbiamo ~88mm, quindi i nomi ci stanno quasi tutti per esteso
+          if (text.length > 45) text = text.substring(0, 42) + '..';
+          doc.text(`• ${text}`, x + 3, memberY);
+          memberY += lineHeight;
+        });
+      }
+
+      currentY += currentRowMaxHeight + rowGap;
+    }
+
+    doc.save(`${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf`);
+  }
+</script>
+
+</body>
+</html>
